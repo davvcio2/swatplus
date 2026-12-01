@@ -161,7 +161,8 @@
           else
 
             !! Variable Storage Coefficent method - sc=2*dt/(2*ttime+dt) - ttime=(in2+out1)/2
-            scoef = dthr / (ch_rcurv(jrch)%in2%ttime + ch_rcurv(jrch)%out1%ttime + dthr)
+            !! sc = 2*dt / (2*TT + dt) with TT = (in2 + out1) / 2  ->  2*dt / (in2 + out1 + dt)
+            scoef = 2. * dthr / (ch_rcurv(jrch)%in2%ttime + ch_rcurv(jrch)%out1%ttime + dthr)
             scoef = Min (scoef, 1.)
             outflo = scoef * tot_stor(jrch)%flo
           end if
@@ -245,7 +246,9 @@
       ht2%flo = ht2%flo + ch_wat_d(ich)%precip
       
       !! calculate transmission losses
-      if (ht2%flo > 1.e-6) then
+      !! with gwflow active, channel seepage to the aquifer is computed by gwflow_gwsw (and added to
+      !! the aquifer); transmission losses here would remove the same water a second time and lose it
+      if (ht2%flo > 1.e-6 .and. bsn_cc%gwflow == 0) then
         !! mm/hr * km * m * 24 / nsteps = m3
         trans_loss = sd_ch(jrch)%chk * sd_ch(jrch)%chl * rcurv%wet_perim * 24.
         trans_loss = Min(trans_loss, tot_stor(jrch)%flo)

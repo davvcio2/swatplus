@@ -152,9 +152,10 @@
 
       type swatdeg_channel_dynamic
         character(len=25) :: name = "default"
-        integer :: props
-        integer :: obj_no
-        integer :: wallo                    !water allocation object number
+        integer :: props = 0
+        integer :: obj_no = 0
+        integer :: wallo = 0                !water allocation object number (0 = none); must be initialized,
+                                            !sd_channel_control* call wallo_control when > 0
         integer :: aqu_link = 0             !aquifer the channel is linked to
         integer :: aqu_link_ch = 0          !sequential channel number in the aquifer
         character(len=25) :: region
