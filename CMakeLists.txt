@@ -90,8 +90,10 @@ elseif(WIN32)
         set(frelease        "/O2")
         set(FFC             "ifx")
     elseif(CMAKE_Fortran_COMPILER_ID MATCHES GNU)
-        set(fdialect        "-cpp -fcheck=all -ffpe-trap=invalid,zero,overflow,underflow -fimplicit-none -ffree-line-length-none -fbacktrace -finit-local-zero -fno-unsafe-math-optimizations -frounding-math -fsignaling-nans")
-        set(fdebug          "-Wall ")
+        # Debug-only diagnostics (-fcheck=all, -ffpe-trap, -fsignaling-nans) moved to fdebug, as in the
+        # UNIX branch: in Release the underflow trap aborts on benign exp() underflow (e.g. gwflow_read).
+        set(fdialect        "-cpp -fimplicit-none -ffree-line-length-none -fbacktrace -finit-local-zero -fno-unsafe-math-optimizations -frounding-math")
+        set(fdebug          "-Wall -fcheck=all -ffpe-trap=invalid,zero,overflow,underflow -fsignaling-nans")
         set(FFC             "gnu")
         set(frelease        "-O")
         link_libraries("-static")
