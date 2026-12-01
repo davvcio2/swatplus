@@ -54,7 +54,7 @@ if (UNIX)
         # routines such as expf() internally raise benign FP flags. Keep only the dialect and the
         # semantic/numeric flags (-finit-local-zero, -frounding-math, …) on by default.
         set(fdialect        "-cpp -fimplicit-none -ffree-line-length-none -fbacktrace -finit-local-zero -fno-unsafe-math-optimizations -frounding-math")
-        set(fdebug          "-Wall -fcheck=all -ffpe-trap=invalid,zero,overflow,underflow -fsignaling-nans")
+        set(fdebug          "-Wall -fcheck=all -ffpe-trap=invalid,zero,overflow -fsignaling-nans")
         set(frelease        "-O")
         set(FFC             "gnu")
 
@@ -93,7 +93,7 @@ elseif(WIN32)
         # Debug-only diagnostics (-fcheck=all, -ffpe-trap, -fsignaling-nans) moved to fdebug, as in the
         # UNIX branch: in Release the underflow trap aborts on benign exp() underflow (e.g. gwflow_read).
         set(fdialect        "-cpp -fimplicit-none -ffree-line-length-none -fbacktrace -finit-local-zero -fno-unsafe-math-optimizations -frounding-math")
-        set(fdebug          "-Wall -fcheck=all -ffpe-trap=invalid,zero,overflow,underflow -fsignaling-nans")
+        set(fdebug          "-Wall -fcheck=all -ffpe-trap=invalid,zero,overflow -fsignaling-nans")
         set(FFC             "gnu")
         set(frelease        "-O")
         link_libraries("-static")
