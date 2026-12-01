@@ -8,6 +8,7 @@
     
       integer :: iob                !               |object number
       real :: trap_eff              !frac           |trap efficiency in the flood plain
+      real :: flo_routed            !m3             |routed outflow volume from ch_rtmusk
       real :: cohesion              !               |soil bank cohesion 
       real :: b_exp                 !               |exponent for bank erosion equation
       real :: vel_fall              !m/s            |fall velocity of sediment particles in channel
@@ -95,7 +96,13 @@
       !fp_dep = hz !***jga
       ch_morph(ich)%fp_mm = ch_morph(ich)%fp_mm + fp_dep%sed
       
+      !! ht2 holds the routed outflow from ch_rtmusk (called before this routine in sd_channel_control3).
+      !! Overwriting it with the inflow ht1 discarded the routing and every addition to channel storage
+      !! (gwflow groundwater discharge and saturation excess) whenever inflow > 0. Keep the routed water;
+      !! sediment and nutrient loads are still passed from the inflow as before.
+      flo_routed = ht2%flo
       ht2 = ht1 - fp_dep
+      ht2%flo = flo_routed
       
       !! calculate channel deposition based on fall velocity - SWRRB book
       !! assume particle size = 0.03 mm -- median silt size
