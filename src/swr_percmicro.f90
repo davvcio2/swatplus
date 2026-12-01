@@ -34,6 +34,8 @@
       use septic_data_module
       use hru_module, only : hru, ihru, bz_perc, i_sep, isep, latlyr, lyrtile, sepday, sw_excess
       use soil_module
+      use basin_module, only : bsn_cc
+      use gwflow_module, only : gw_soil_flag, gw_soil_satfr
       
       implicit none
       
@@ -100,6 +102,14 @@
       !! switched to linear relationship for dep_imp and seepage
       if (ly1 == soil(j)%nly) then
         sepday = sepday * hru(j)%hyd%perco_lim
+        !! gwflow: where the water table is inside the soil profile the bottom layer is part of the
+        !! saturated zone - no free drainage to the aquifer there. Without this, water moved up by
+        !! gwflow_soil drained straight back each day (recirculation of ~1000+ mm/yr in lowlands).
+        if (bsn_cc%gwflow == 1 .and. gw_soil_flag == 1) then
+          if (allocated(gw_soil_satfr)) then
+            sepday = sepday * (1. - min(1., max(0., gw_soil_satfr(j))))
+          end if
+        end if
       end if
 
       !! check mass balance

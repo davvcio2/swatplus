@@ -57,6 +57,10 @@
       real :: y_coord                 !          |variable to track y coordinate of cell in structured grid
       integer :: num_conn             !          |number of cells connected to cell, in structured grid
       real :: sum                     !          |
+      real :: frac_sum                !          |sum of HRU area fractions in connected cells
+      real :: dt_crit                 !days      |stability limit of the explicit groundwater flow solution
+      real :: dt_cell                 !days      |stability limit for one cell
+      real :: trans_cell              !m2/day    |transmissivity of one cell
       real :: dist_x                  !          |
       real :: dist_y                  !          |
       real :: min_dist                !          |
@@ -571,6 +575,30 @@
       endif !test for grid type
       
 
+      !stability of the explicit (forward Euler) groundwater flow solution --------------------------------------------
+      !2D diffusion: dt <= Sy * A / (4 * T) for each cell (T = K * aquifer thickness); with a larger time step
+      !the heads oscillate and the solution diverges, with no error message. Reduce the step when needed.
+      dt_crit = 1.e10
+      do i=1,ncell
+        if(gw_state(i)%stat == 1) then
+          trans_cell = gw_state(i)%hydc * max(0., gw_state(i)%elev - gw_state(i)%botm)
+          if(trans_cell > 0.) then
+            dt_cell = gw_state(i)%spyd * gw_state(i)%area / (4. * trans_cell)
+            dt_crit = min(dt_crit, dt_cell)
+          endif
+        endif
+      enddo
+      if(gw_time_step > 1. .or. gw_time_step <= 0.) gw_time_step = 1.
+      !the day is split into nint(1/dt) equal steps in gwflow_simulate: make dt an exact divisor of one day
+      gw_time_step = 1. / real(max(1, nint(1. / gw_time_step)))
+      if(gw_time_step > 0.9 * dt_crit) then
+        write(out_gw,*) '     WARNING: gwflow time step', gw_time_step, 'day exceeds the stability limit', dt_crit
+        gw_time_step = 1. / real(ceiling(1. / (0.9 * dt_crit)))
+        write(out_gw,*) '              time step reduced to', gw_time_step, 'day'
+        write(*,*) 'gwflow: time step reduced to', gw_time_step, 'day for numerical stability'
+      endif
+      write(out_gw,*) '     explicit solver stability limit (days):', dt_crit, ' time step used:', gw_time_step
+      
       !cell operations ------------------------------------------------------------------------------------------------
       !count the number of active cells
       write(out_gw,*) '     counting number of active cells'
@@ -831,6 +859,8 @@
       enddo
       
       !groundwater-->soil transfer ----------------------------------------------------------------
+      allocate(gw_soil_satfr(num_hru))
+      gw_soil_satfr = 0.
       if (gw_soil_flag == 1) then
         write(out_gw,*) '          groundwater-->soil transfer'
         !flux output file
@@ -2271,14 +2301,31 @@
       do i=1,ncell
         sum = sum + delay(i)    
       enddo
-      gw_delay = Exp(-1./((sum/(ncell)) + 1.e-6))
-      !assign value to HRU based on connected grid cells
+      !recession factor exp(-1/delay); delay < 0.02 d gives no delay (also avoids exp underflow)
+      if ((sum/ncell) > 0.02) then
+        gw_delay = Exp(-1./(sum/ncell))
+      else
+        gw_delay = 0.
+      endif
+      !assign value to HRU based on connected grid cells: area-weighted mean delay of the HRU's cells
+      !(previously the delay of the last listed cell overwrote the others)
       if(lsu_cells_link == 0) then !if LSU-cell connection: keep average of all grid cell values
         do k=1,num_hru
-          do i=1,hru_num_cells(k)
-            cell_num = hru_cells(k,i)
-            gw_delay(k) = Exp(-1./(delay(cell_num) + 1.e-6))
-          enddo
+          if (hru_num_cells(k) > 0) then
+            sum = 0.
+            frac_sum = 0.
+            do i=1,hru_num_cells(k)
+              cell_num = hru_cells(k,i)
+              sum = sum + delay(cell_num) * hru_cells_fract(k,i)
+              frac_sum = frac_sum + hru_cells_fract(k,i)
+            enddo
+            if (frac_sum > 0.) sum = sum / frac_sum
+            if (sum > 0.02) then
+              gw_delay(k) = Exp(-1./sum)
+            else
+              gw_delay(k) = 0.
+            endif
+          endif
         enddo
       endif
       gw_rech = 0.

@@ -6,7 +6,7 @@
       
       use gwflow_module
       use hydrograph_module, only : ch_stor
-      use sd_channel_module, only : sd_ch
+      use sd_channel_module, only : sd_ch, ch_rcurv
       use constituent_mass_module
       
       implicit none
@@ -39,7 +39,10 @@
       chan_volume = ch_stor(chan_id)%flo
 
       !characteristics of channel
-      chan_depth = sd_ch(chan_id)%chd !depth (m) of water in channel
+      !depth (m) of water in channel: routed flow depth at the end of the previous routing step
+      !(rating curve); sd_ch%chd is the bankfull channel depth and kept the stage at bankfull on
+      !every day (issue #210), which suppressed groundwater discharge and overstated leakage
+      chan_depth = max(0., ch_rcurv(chan_id)%out1%dep)
       chan_width = sd_ch(chan_id)%chw !width (m) of channel
       
       !loop through the cells connected to the channel

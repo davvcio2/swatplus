@@ -27,11 +27,11 @@
       use constituent_mass_module
       use soil_module
       use basin_module
-      use gwflow_module, only : gwflow_percsol,gw_solute_flag,hru_soil
+      use gwflow_module, only : gwflow_percsol,gw_solute_flag,hru_soil,gw_soil_flag
       
       implicit none
 
-      integer :: j,jj,gw_soil_flag
+      integer :: j,jj
       integer :: ics
       integer :: sol_index
       real :: cocs,cosurfcs,perccslyr(3),ssfcslyr,vcs

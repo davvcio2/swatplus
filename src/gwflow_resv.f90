@@ -29,6 +29,7 @@
       real :: res_volume                 !m3     |water volume in reservoir before groundwater exchange occurs
       real :: resv_csol(100)             !g/m3   |solute concentration in reservoir water
       real :: solmass(100)               !g      |solute mass transferred
+      real :: seep_total                 !m3     |net reservoir --> aquifer exchange for the day (all cells)
 
       
       
@@ -37,6 +38,7 @@
       
         !record starting reservoir volume (m3)
         res_volume = res(res_id)%flo
+        seep_total = 0.
 
         !loop through the cells connected to the reservoir
         do k=1,gw_resv_info(res_id)%ncon
@@ -66,24 +68,22 @@
               
               !check against available storage volumes (m3)
               if(Q > 0) then !reservoir --> aquifer
-                if(Q > res(res_id)%flo) then !can only remove what is there
-                  Q = res(res_id)%flo
+                if((Q + seep_total) > res(res_id)%flo) then !can only remove what is there (all cells together)
+                  Q = max(0., res(res_id)%flo - seep_total)
                 endif
               elseif(Q < 0) then !aquifer --> reservoir
-                !if((Q*-1 == 1).ge.gw_state(cell_id)%stor) then
-                if (-Q .ge.gw_state(cell_id)%stor) then
-                  !Q = gw_state(cell_id)%stor * (-1)
-                  Q = -gw_state(cell_id)%stor	
-                  gw_state(cell_id)%stor = gw_state(cell_id)%stor + Q	
-                endif	
+                if (-Q .ge.gw_state(cell_id)%stor) then !can only remove what is there
+                  Q = -gw_state(cell_id)%stor
+                endif
+                gw_state(cell_id)%stor = gw_state(cell_id)%stor + Q !update available groundwater in the cell
               endif
 
               !store for gwflow water balance calculations (in gwflow_simulate)
               gw_ss(cell_id)%resv = gw_ss(cell_id)%resv + Q 
               gw_ss_sum(cell_id)%resv = gw_ss_sum(cell_id)%resv + Q
               
-              !store seepage value for reservoir object
-              res_wat_d(res_id)%seep = Q
+              !sum seepage over all cells (net; negative = groundwater inflow to the reservoir)
+              seep_total = seep_total + Q
               
               !calculate solute mass (g/day) transported to/from cell
               if (gw_solute_flag == 1) then
@@ -193,6 +193,9 @@
           enddo !go to next connected cell
 
         enddo !go to next reservoir cell
+        
+        !net exchange volume for the reservoir water balance in res_control
+        res_wat_d(res_id)%seep = seep_total
         
       endif !if reservoir-cell connection is active in the simulation
       

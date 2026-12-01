@@ -148,7 +148,7 @@
       real, dimension (:), allocatable :: delay             !           |
 			
       !gwet: variables for groundwater evapotranspiration -----------------------------------------
-      integer :: gw_et_flag                                 !           |
+      integer :: gw_et_flag = 0                                 !           |
       real, dimension (:), allocatable :: etremain          !           |
       
       !gwsw: variables for groundwater-channel exchange -------------------------------------------
@@ -165,7 +165,7 @@
       real :: gw_bed_change                                 !           |
       !channel-cell connection
       type cell_channel_info
-        integer :: ncon                                     !           |number of cells connected to the channel
+        integer :: ncon = 0                                            !     |number of cells connected to the channel
         integer, allocatable :: cells(:)                    !           |cells connected to the channel
         real, allocatable :: leng(:)                        !m          |length of channel in the cell
         real, allocatable :: elev(:)                        !m          |elevation of channel bed in the cell
@@ -175,17 +175,19 @@
       type (cell_channel_info), dimension(:), allocatable :: gw_chan_info
       
       !satx: variables for saturated excess flow --------------------------------------------------
-      integer :: gw_satx_flag                               !           |
+      integer :: gw_satx_flag = 0                               !           |
       integer :: satx_count                                 !           |for each day: number of cells that are saturated
       type satx_channel_info
-        integer :: ncon                                       !           |number of cells connected to the channel
+        integer :: ncon = 0                                              !     |number of cells connected to the channel
         integer, allocatable :: cells (:)                     !           |cells connected to the channel
       endtype satx_channel_info
       type (satx_channel_info), dimension(:), allocatable :: gw_satx_info
       
       !soil: variables for gw-->soil exchange -----------------------------------------------------
-      integer :: gw_soil_flag                               !           |
+      integer :: gw_soil_flag = 0                               !           |
       real, dimension (:,:,:), allocatable :: hru_soil      !           |
+      real, dimension (:), allocatable :: gw_soil_satfr     !           |fraction of the HRU where the water table is
+                                                            !           |within the soil profile (set daily in gwflow_soil)
       
       !latl: variables for groundwater lateral flow -----------------------------------------------
       type cell_connections
@@ -209,7 +211,7 @@
       real, dimension (:), allocatable :: hru_pump_obs      !           |
       
       !ppex: variables for specified groundwater pumping ------------------------------------------
-      integer :: gw_pumpex_flag                                    !           |
+      integer :: gw_pumpex_flag = 0                                    !           |
       integer :: gw_npumpex                                        !           |
       integer, dimension (:), allocatable :: gw_pumpex_cell        !           |
       integer, dimension (:), allocatable :: gw_pumpex_nperiods    !           |
@@ -217,8 +219,8 @@
       real, dimension (:,:), allocatable :: gw_pumpex_rates        !           |
       
       !tile: variables for tile drainage outflow --------------------------------------------------
-      integer :: gw_tile_flag                                      !           |
-      integer :: gw_tile_group_flag                                !           |
+      integer :: gw_tile_flag = 0                                      !           |
+      integer :: gw_tile_group_flag = 0                                !           |
       integer :: gw_tile_num_group                                 !           |
       integer :: num_tile_cells(50)                                !           |
       real    :: gw_tile_depth                                     !           |
@@ -229,18 +231,18 @@
       integer, dimension (:,:), allocatable :: gw_tile_groups      !           |
       !channel-tile connection
       type tile_channel_info
-        integer :: ncon                                            !     |number of cells connected to the channel
+        integer :: ncon = 0                                             !     |number of cells connected to the channel
         integer, allocatable :: cells(:)                           !     |cells connected to the channel
       endtype tile_channel_info
       type (tile_channel_info), dimension(:), allocatable :: gw_tile_info
       
       !resv: variables for groundwater-reservoir exchange -----------------------------------------
-      integer :: gw_res_flag                !     |
+      integer :: gw_res_flag = 0                !     |
       real    :: res_thick,res_K            !     |
       integer :: num_res_cells              !     |
       !cell-reservoir connection
       type cell_reservoir_info
-        integer :: ncon                     !     |number of cells connected to the channel
+        integer :: ncon = 0                      !     |number of cells connected to the channel
         integer, allocatable :: cells(:)    !     |cells connected to the channel
         real, allocatable :: elev(:)        !m    |elevation of channel bed in the cell
         real, allocatable :: hydc(:)        !m    |hydraulic conductivity of channel bed in the cell
@@ -249,18 +251,18 @@
       type (cell_reservoir_info), dimension(:), allocatable :: gw_resv_info
       
       !wetl: variables for groundwater-wetland exchange -------------------------------------------
-      integer :: gw_wet_flag                             !     |
+      integer :: gw_wet_flag = 0                             !     |
       real, dimension (:), allocatable :: wet_thick      !     |
       
       !fpln: variables for groundwater-floodplain exchange ----------------------------------------
-      integer :: gw_fp_flag                                                 !     |
+      integer :: gw_fp_flag = 0                                                 !     |
       integer :: in_fp_cell,gw_fp_ncells                                    !     |
       integer, dimension (:), allocatable :: gw_fp_cellid,gw_fp_chanid      !     |
       real, dimension (:), allocatable :: gw_fp_K,gw_fp_area                !     |
       integer, dimension (:), allocatable :: flood_freq                     !     |
       !channel-cell connection
       type cell_floodplain_info
-        integer :: ncon                                  !     |number of cells connected to the channel
+        integer :: ncon = 0                                   !     |number of cells connected to the channel
         integer, allocatable :: cells(:)                 !     |cells connected to the channel
         real, allocatable :: hydc(:)                     !m    |hydraulic conductivity of floodplain bottom in the cell
         real, allocatable :: area(:)                     !m    |floodplain area in connection with cell
@@ -269,7 +271,7 @@
       type (cell_floodplain_info), dimension(:), allocatable :: gw_fpln_info
       
       !canl: variables for groundwater-canal exchange ---------------------------------------------
-      integer :: gw_canal_flag                           !     |
+      integer :: gw_canal_flag = 0                           !     |
       integer :: gw_ncanal,gw_canal_ncells               !     |
       integer :: num_canalK_zones                        !     |
       real, dimension (:), allocatable :: canalK_zones   !     |
@@ -286,7 +288,7 @@
       type (canal_chan_info), dimension(:), allocatable :: gw_chan_canl_info
       !canal-cell connection
       type cell_canal_info
-        integer :: ncon                                  !     |number of cells connected to the canal
+        integer :: ncon = 0                                   !     |number of cells connected to the canal
         integer, allocatable :: cells(:)                 !     |cells connected to the canal
         real, allocatable :: leng(:)                     !m    |length of canal in the cell
         real, allocatable :: elev(:)                     !m    |stage of canal in the cell
@@ -364,7 +366,7 @@
       !variables for groundwater solute transport ---------------------------------------------------------------------
       
       !general solute variables
-      integer :: gw_solute_flag                               !    |main flag
+      integer :: gw_solute_flag = 0                               !    |main flag
       integer :: gw_nsolute                                   !    |number of solutes
       integer :: num_ts_transport                             !    |number of transport time steps per day
       real ::    gw_long_disp                                 !m   |aquifer longitudinal dispersivity

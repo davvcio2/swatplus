@@ -48,13 +48,13 @@
       use constituent_mass_module
       use soil_module
       use basin_module
-      use gwflow_module, only : gwflow_percsol,gw_solute_flag,hru_soil
+      use gwflow_module, only : gwflow_percsol,gw_solute_flag,hru_soil,gw_soil_flag
       
       implicit none
       
       integer :: j,jj
       integer :: isalt
-      integer :: sol_index,gw_soil_flag
+      integer :: sol_index
       real :: cosalt,cosurfsalt,percsaltlyr(8),ssfsaltlyr,vsalt
       real :: hru_area_m2,water_volume,salt_mass_kg
       real :: ro_mass,wet_ro_mass,sro,vv,ww

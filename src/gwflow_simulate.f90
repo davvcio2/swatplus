@@ -258,7 +258,7 @@
       endif
       
       !determine number of flow time steps; determine size of transport time step
-      num_ts = int(1./gw_time_step)
+      num_ts = max(1, nint(1./gw_time_step)) !nint: int() truncates e.g. 1/(1/7) = 6.99999 to 6
       if (gw_solute_flag == 1) then
         gw_trans_time_step = gw_time_step / num_ts_transport
       endif
@@ -760,7 +760,8 @@
         endif
       enddo
       !write(1356,*)
-      mass_error = (1-((vbef_grid + rech_grid + gwet_grid + gwsw_grid + swgw_grid - satx_grid - soil_grid + &
+      !satx and soil are stored as negative values (leaving the aquifer), like the other sinks
+      mass_error = (1-((vbef_grid + rech_grid + gwet_grid + gwsw_grid + swgw_grid + satx_grid + soil_grid + &
                         latl_grid + bndr_grid + ppag_grid + ppex_grid + tile_grid + resv_grid + wetl_grid + &
                         canl_grid + fpln_grid) &
                        /vaft_grid)) * 100 

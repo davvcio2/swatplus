@@ -27,6 +27,8 @@
       real :: layer_fraction             !       |fraction of saturated soil profile within the layer
       real :: layer_transfer             !       |amount of water and solute transferred to the soil layer
       real :: hru_area_m2                !m2     |surface area of the hru
+      real :: layer_space(100)           !mm     |unfilled pore space of the layer below the water table
+      real :: space_tot                  !mm     |unfilled pore space of the soil profile below the water table
       
 
 
@@ -41,6 +43,7 @@
         
         !loop through the grid cells connected to the HRU -------------------------------------------------------------
         hru_Q = 0.
+        gw_soil_satfr(hru_id) = 0.
         do k=1,hru_num_cells(hru_id)
           
           !cell in connection with the HRU
@@ -52,11 +55,52 @@
             !calculate the current thickness of the vadose zone (m)
             vadose_z = gw_state(cell_id)%elev - gw_state(cell_id)%head !thickness of vadose zone (m)
             
+            !if the satx (groundwater saturation excess) routine is active, water above the ground
+            !surface is removed by gwflow_satx; do not transfer the same volume to the soil as well
+            if (gw_satx_flag == 1) vadose_z = max(0., vadose_z)
+
             !if water table is within the soil profile --> calculate groundwater volume (Q) to transfer; then transfer to soil layer
             hru_Q = 0.
             if(vadose_z < hru_soilz) then !water table is within the soil profile
               poly_area = gw_state(cell_id)%area * cells_fract(hru_id,k) !area of cell within HRU
-              hru_Q = (hru_soilz - vadose_z) * poly_area * gw_state(cell_id)%spyd !m3 of groundwater to transfer to the soil profile 
+              !fraction of the HRU with the water table inside the soil profile (no free drainage
+              !out of the bottom of the soil there; used in swr_percmicro)
+              gw_soil_satfr(hru_id) = gw_soil_satfr(hru_id) + hru_cells_fract(hru_id,k)
+
+              !determine which HRU soil layers are below the water table, and the unfilled pore
+              !space (mm, over the HRU) in the saturated part of each layer
+              water_depth = 0.
+              water_depth_tot = 0.
+              layer_space = 0.
+              space_tot = 0.
+              do jj=1,soil(hru_id)%nly
+                sol_thick = soil(hru_id)%phys(jj)%thick / 1000. !mm --> m
+                if((soil(hru_id)%phys(jj)%d/1000.) > vadose_z) then
+                  if(jj == 1) then !top layer
+                    water_depth(jj) = min(sol_thick, (soil(hru_id)%phys(jj)%d/1000.) - vadose_z)
+                  else
+                    if(vadose_z > (soil(hru_id)%phys(jj-1)%d/1000.)) then !water table is within this layer
+                      water_depth(jj) = (soil(hru_id)%phys(jj)%d/1000.) - vadose_z
+                    else !water table is above this layer
+                      water_depth(jj) = sol_thick
+                    endif
+                  endif
+                  water_depth_tot = water_depth_tot + water_depth(jj)
+                  if (sol_thick > 0.) then
+                    layer_space(jj) = max(0., soil(hru_id)%phys(jj)%ul - soil(hru_id)%phys(jj)%st) *  &
+                                      water_depth(jj) / sol_thick
+                  endif
+                  space_tot = space_tot + layer_space(jj)
+                endif  
+              enddo !next soil layer
+
+              !groundwater volume above the bottom of the soil profile (m3)
+              hru_Q = (hru_soilz - vadose_z) * poly_area * gw_state(cell_id)%spyd
+              !the soil can only take up what fits in its unfilled pore space below the water table:
+              !previously the whole volume was moved every day, the excess was pushed up by
+              !swr_satexcess and left the HRU as surface runoff (artificial saturation excess)
+              hru_Q = min(hru_Q, (space_tot / 1000.) * poly_area)
+              hru_Q = max(0., hru_Q)
 
               !store for water balance calculations (in gwflow_simulate)
               gw_ss(cell_id)%soil = gw_ss(cell_id)%soil + (hru_Q*(-1)) !negative = leaving the aquifer
@@ -70,34 +114,16 @@
                   if(solmass(s) > gwsol_state(cell_id)%solute(s)%mass) then !can only remove what is there
                     solmass(s) = gwsol_state(cell_id)%solute(s)%mass
                   endif
-                  gwsol_ss(cell_id)%solute(s)%soil = solmass(s) * (-1) !negative = leaving the aquifer
+                  gwsol_ss(cell_id)%solute(s)%soil = gwsol_ss(cell_id)%solute(s)%soil + solmass(s) * (-1) !negative = leaving the aquifer
                   gwsol_ss_sum(cell_id)%solute(s)%soil = gwsol_ss_sum(cell_id)%solute(s)%soil + (solmass(s)*(-1))
                 enddo  
               endif !end solutes
 
-              !determine which HRU soil layers are to receive groundwater
-              water_depth = 0.
-              water_depth_tot = 0.
+            !transfer the groundwater and the solute mass to the HRU soil layers (in proportion to
+            !the unfilled pore space of each layer)
               do jj=1,soil(hru_id)%nly
-                sol_thick = soil(hru_id)%phys(jj)%thick / 1000. !mm --> m
-                if((soil(hru_id)%phys(jj)%d/1000.) > vadose_z) then
-                  if(jj == 1) then !top layer
-                    water_depth(jj) = (soil(hru_id)%phys(jj)%d/1000.) - vadose_z
-                  else
-                    if(vadose_z > (soil(hru_id)%phys(jj-1)%d/1000.)) then !water table is within this layer
-                      water_depth(jj) = (soil(hru_id)%phys(jj)%d/1000.) - vadose_z
-                    else !water table is above this layer
-                      water_depth(jj) = sol_thick
-                    endif
-                  endif
-                  water_depth_tot = water_depth_tot + water_depth(jj)
-                endif  
-              enddo !next soil layer
-
-            !transfer the groundwater and the solute mass to the HRU soil layers
-              do jj=1,soil(hru_id)%nly
-                if(water_depth_tot > 0) then
-                  layer_fraction = water_depth(jj) / water_depth_tot
+                if(space_tot > 0.) then
+                  layer_fraction = layer_space(jj) / space_tot
                 else
                   layer_fraction = 0.
                 endif

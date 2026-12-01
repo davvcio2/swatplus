@@ -9,6 +9,7 @@
       use conditional_module
       use water_body_module
       use constituent_mass_module  !! added nbs
+      use gwflow_module, only : gw_res_flag, gw_resv_info
       
       implicit none
 
@@ -85,8 +86,14 @@
         !! calculate water balance for day
         res_wat_d(jres)%evap = 10. * res_hyd(jres)%evrsv * wst(iwst)%weat%pet * res_wat_d(jres)%area_ha
         res_wat_d(jres)%precip = 10. * wst(iwst)%weat%precip * res_wat_d(jres)%area_ha
-        if(bsn_cc%gwflow == 0) then !if gwflow active, seepage calculated in gwflow_simulate (rtb gwflow)
+        if(bsn_cc%gwflow == 0) then !if gwflow active, seepage is the gwflow reservoir-aquifer exchange (rtb gwflow)
           res_wat_d(jres)%seep = 240. * res_hyd(jres)%k * res_wat_d(jres)%area_ha
+        else
+          res_wat_d(jres)%seep = 0.
+          if (gw_res_flag == 1 .and. allocated(gw_resv_info)) then
+            !gwflow_resv was never called before: the flag had no effect
+            call gwflow_resv(jres)
+          end if
         endif
 
         !! add precip to reservoir storage
