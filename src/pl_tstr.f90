@@ -67,11 +67,15 @@
       
       !! APEX temperature stress equation
       rto = (w%tave - pldb(idp)%t_base) / (pldb(idp)%t_opt - pldb(idp)%t_base)
-      if (rto > 0. .or. rto < 2.) then
+      !! (.and.: with .or. the test was always true and sin() turned positive again above rto = 4)
+      if (rto > 0. .and. rto < 2.) then
         pcom(j)%plstr(ipl)%strst = Sin(1.5707 * rto)
       else
         pcom(j)%plstr(ipl)%strst = 0.
       end if
+      !! frost: no growth when tmin is 15 C below the mean annual temperature (kept from the SWAT
+      !! equation above, which the APEX equation overwrote)
+      if (w%tmin <= wgn_pms(iwgen)%tmp_an - 15.) pcom(j)%plstr(ipl)%strst = 0.
       
       pcom(j)%plstr(ipl)%strst = max (0., pcom(j)%plstr(ipl)%strst)
       pcom(j)%plstr(ipl)%strst = amin1 (1., pcom(j)%plstr(ipl)%strst)

@@ -42,12 +42,14 @@
       real :: rto_sno  = 0. !none       |ratio of current day's snow water to minimum amount needed to
                             !           |cover ground completely 
       real :: snocov = 0.   !none       |fraction of HRU area covered with snow
-      real :: snotmp = 0.   !deg C      |temperature of snow pack
+      real :: snotmp        !deg C      |temperature of snow pack
 
       j = ihru
 
-        !! estimate snow pack temperature
-        snotmp = snotmp * (1. - hru(j)%sno%timp) + w%tave * hru(j)%sno%timp
+        !! estimate snow pack temperature - lagged per HRU (eq. 1:2.5.1); a local variable with an
+        !! initializer is SAVEd and was shared by all HRUs (no per-HRU memory)
+        snotmp = hru(j)%sno_tmp * (1. - hru(j)%sno%timp) + w%tave * hru(j)%sno%timp
+        hru(j)%sno_tmp = snotmp
 
         if (w%tave <= hru(j)%sno%falltmp) then
           !! calculate snow fall

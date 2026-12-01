@@ -109,14 +109,19 @@
       if (pet > 1.0e-6) then
 
         !! compute potential plant evap for methods other that Penman-Monteith
-        !if (bsn_cc%pet /= 1) then
+        !! potential plant transpiration for methods other than Penman-Monteith (SWAT2012 etact.f);
+        !! with Penman-Monteith (pet = 1) ep_max comes from the canopy-resistance equation in et_pot,
+        !! which was computed and then overwritten here
+        if (bsn_cc%pet /= 1) then
           if (pcom(j)%lai_sum <= 3.0) then
             ep_max = pcom(j)%lai_sum * pet / 3.
           else
             ep_max = pet
           end if
-          if (ep_max < 0.) ep_max = 0.
-        !end if
+        else
+          ep_max = Min(ep_max, pet)
+        end if
+        if (ep_max < 0.) ep_max = 0.
 
         !! compute potential soil evaporation
         cej = -5.e-5
@@ -150,8 +155,11 @@
           if (pet_day < es_max + ep_max) then
             es_max = pet_day - ep_max
             if (pet < es_max + ep_max) then
-              es_max = pet * es_max / (es_max + ep_max)
-              ep_max = pet * ep_max / (es_max + ep_max)
+              !! scale both with the same (old) sum; the old code used the already reduced es_max
+              !! when scaling ep_max, so es_max + ep_max exceeded pet
+              xx = es_max + ep_max
+              es_max = pet * es_max / xx
+              ep_max = pet * ep_max / xx
             end if
           end if
         end if
@@ -213,7 +221,9 @@
           !! calculate evaporation from soil layer
           evz = eosl * soil(j)%phys(ly)%d / (soil(j)%phys(ly)%d +        &
              Exp(2.374 - .00713 * soil(j)%phys(ly)%d))
-          sev = evz - evzp * (1. - hru(j)%hyd%esco)
+          !! eq. 2:2.3.17 (SWAT theory, SWAT2012 etact.f): E_ly = E_zl - E_zu * esco. With (1 - esco)
+          !! the meaning of esco was inverted: esco -> 1 allowed full depth compensation instead of none
+          sev = evz - evzp * hru(j)%hyd%esco
           evzp = evz
           if (soil(j)%phys(ly)%st < soil(j)%phys(ly)%fc) then
             xx =  2.5 * (soil(j)%phys(ly)%st - soil(j)%phys(ly)%fc) /    &

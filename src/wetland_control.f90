@@ -3,7 +3,7 @@
       use reservoir_data_module
       use reservoir_module
       use hru_module, only : hru, sedyld, sanyld, silyld, clayld, sagyld, lagyld, grayld, sedminps, sedminpa,   &
-        surqno3, sedorgn, sedorgp, ihru, pet_day, surfq, tconc, usle_cfac, cklsp, hhsurfq
+        surqno3, sedorgn, sedorgp, ihru, pet_day, surfq, tconc, usle_cfac, cklsp, hhsurfq, precip_eff
       use conditional_module
       use climate_module
       use hydrograph_module
@@ -59,8 +59,10 @@
       dep_init = wet_ob(j)%depth !m
       
       !! add precipitation - mm*ha*10.=m3 (used same area for infiltration and soil evap)
-      wet_wat_d(j)%precip = w%precip * wsa1 !m3
-      wet_ob(j)%depth = wet_ob(j)%depth + w%precip / 1000.  !m  Jaehak 2022
+      !! effective precipitation (after canopy interception, minus snowfall, plus snowmelt): with w%precip
+      !! snowfall was added both to the snow pack (sq_snom) and to the ponded water, and intercepted rain twice
+      wet_wat_d(j)%precip = precip_eff * wsa1 !m3
+      wet_ob(j)%depth = wet_ob(j)%depth + precip_eff / 1000.  !m  Jaehak 2022
       wet(j)%flo =  wet(j)%flo + wet_wat_d(j)%precip !m3
       
       !! add irrigation water to the paddy/wetland storage 
@@ -83,8 +85,11 @@
         wet_wat_d(j)%area_ha = hru(j)%area_ha * wet_fr
 
         !calculate seepage and groundwater interactions
-        if(bsn_cc%gwflow == 1) then !rtb gwflow
+        !! gwflow_wetl computes seepage only when gw-wetland exchange is on (gw_wet_flag = 1); with the
+        !! flag off wet_wat_d%seep was never set and no ponded water infiltrated into the soil
+        if(bsn_cc%gwflow == 1 .and. gw_wet_flag == 1) then !rtb gwflow
           call gwflow_wetl(j)
+          wet_wat_d(j)%seep = max(0., min(wet_wat_d(j)%seep, wet(j)%flo))
         else !original seepage calculations
           !! infiltration of the standing water to the topsoil layer. 
           !! Any excess infiltration volume estimated here is reverted (back to waterbody) in swr_satexcess.
