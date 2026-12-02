@@ -81,6 +81,7 @@
       trans_loss = 0.
       evap = 0.
       dep_flo = 0.
+      outflo = 0.      !! used in the evaporation step below even if no routing step was done
       
       !***jga
       !ob(icmd)%tsin = (/0., 800., 2000., 4200., 5200., 4400., 3200., 2500., 2000., 1500., 1000., 700., 400.,     &

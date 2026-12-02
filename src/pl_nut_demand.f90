@@ -60,8 +60,11 @@
                                                                    then
         !! update accumulated heat units for the plant
         delg = 0.
+        delg_p = 0.
         if (pcom(j)%plcur(ipl)%phumat > 0.1) then
           delg = (w%tave - pldb(idp)%t_base) / pcom(j)%plcur(ipl)%phumat
+        end if
+        if (pcom(j)%plcur(ipl)%phumat_p > 0.1) then
           delg_p = (w%tave - pldb(idp)%t_base) / pcom(j)%plcur(ipl)%phumat_p
         end if
         if (delg < 0.) delg = 0.
