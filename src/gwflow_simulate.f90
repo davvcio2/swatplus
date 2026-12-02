@@ -292,7 +292,7 @@
                 cell_id = cell_con(i)%cell_id(k) 
                 Q_cell = 0.
                 !calculate groundwater flow between the cells, using Darcy's Law
-                if(gw_state(cell_id)%stat == 0) then
+                if(gw_state(cell_id)%stat == 0 .or. gw_state(cell_id)%stat == 3) then !inactive or no-flow boundary cell
                   Q_cell = 0.
                  elseif(gw_state(cell_id)%stat == 2 .and. bc_type == 2) then !boundary cell
                   Q_cell = 0.
@@ -348,7 +348,7 @@
               sat_change = stor_change / (gw_state(i)%spyd * gw_state(i)%area) !change in saturated thickness (m3)
               gw_state(i)%hnew = gw_state(i)%head + sat_change !new groundwater head (m)
               
-            elseif(gw_state(i)%stat == 2) then !constant head cell                 
+            elseif(gw_state(i)%stat == 2 .or. gw_state(i)%stat == 3) then !constant head cell (3: no-flow boundary, head kept for output)
               gw_state(i)%hnew = gw_state(i)%init
               gw_state(i)%stor = ((gw_state(i)%hnew - gw_state(i)%botm) * gw_state(i)%area) * gw_state(i)%spyd
             endif

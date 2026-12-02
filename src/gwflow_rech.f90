@@ -78,7 +78,7 @@
           !map recharge from LSU to grid cells connected to the LSU
           do i=1,lsu_num_cells(k)
             cell_id = lsu_cells(k,i)
-            if(gw_state(cell_id)%stat == 2) then !if boundary cell, give recharge to nearest active cell
+            if(gw_state(cell_id)%stat >= 2) then !if boundary cell (2 = constant head, 3 = no-flow), give recharge to nearest active cell
               cell_id = gw_bound_near(cell_id)
             endif
             cell_rech_volume = rech_volume * lsu_cells_fract(k,i)
@@ -120,7 +120,7 @@
             if(hrus_connected(hru_id).eq.1) then
               do i=1,hru_num_cells(hru_id)
                 cell_id = hru_cells(hru_id,i)
-            if(gw_state(cell_id)%stat == 2) then !if boundary cell, give recharge to nearest active cell
+            if(gw_state(cell_id)%stat >= 2) then !if boundary cell (2 = constant head, 3 = no-flow), give recharge to nearest active cell
              cell_id = gw_bound_near(cell_id)
             endif
                 cell_received(cell_id) = 1
@@ -151,7 +151,7 @@
           cell_count = 0
           do k=1,huc12_ncell(n)
             cell_id = huc12_cells(n,k)
-          if(gw_state(cell_id)%stat == 2) then !if boundary cell, give recharge to nearest active cell
+          if(gw_state(cell_id)%stat >= 2) then !if boundary cell (2 = constant head, 3 = no-flow), give recharge to nearest active cell
             cell_id = gw_bound_near(cell_id)
           endif
             if(cell_received(cell_id).eq.0) then !has not been given recharge from an HRU
@@ -170,7 +170,7 @@
             !third: assign the average cell recharge to each cell
             do k=1,huc12_ncell(n)
               cell_id = huc12_cells(n,k)
-            if(gw_state(cell_id)%stat == 2) then !if boundary cell, give recharge to nearest active cell
+            if(gw_state(cell_id)%stat >= 2) then !if boundary cell (2 = constant head, 3 = no-flow), give recharge to nearest active cell
               cell_id = gw_bound_near(cell_id)
             endif
               if(cell_received(cell_id).eq.0) then !has not been given recharge from an HRU
@@ -198,7 +198,7 @@
           endif
           do i=1,hru_num_cells(k)
             cell_id = hru_cells(k,i)
-            if(gw_state(cell_id)%stat == 2) then !if boundary cell, give recharge to nearest active cell
+            if(gw_state(cell_id)%stat >= 2) then !if boundary cell (2 = constant head, 3 = no-flow), give recharge to nearest active cell
              cell_id = gw_bound_near(cell_id)
             endif
             cell_rech_volume = rech_volume * hru_cells_fract(k,i)

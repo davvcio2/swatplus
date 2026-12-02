@@ -623,7 +623,7 @@
       gw_bound_near = 0
       gw_bound_dist = 0.
       do i=1,ncell
-        if (gw_state(i)%stat == 2) then
+        if (gw_state(i)%stat >= 2) then  !boundary cell: 2 = constant head (bc_type 1), 3 = no-flow
           min_dist = 1000000. 
           do j=1,ncell
             if(gw_state(j)%stat == 1) then
