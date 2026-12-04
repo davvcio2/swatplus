@@ -57,6 +57,7 @@
       real :: rto1
       real :: rto_w
       real :: rto_emer
+      real :: rto_in            !none          |fraction of the day's inflow entering in the current substep
       real :: outflo_rate
       real :: dts               !seconds    |time step interval for substep
       real :: dthr
@@ -118,7 +119,16 @@
           irtstep = irtstep + 1
           isubstep = 1
         end if
-        inflo = ob(icmd)%tsin(irtstep) / sd_ch(jrch)%msk%substeps
+        !! inflow of this substep: the day's inflow ht1 distributed over the routing steps with the shape
+        !! of the subdaily inflow hydrograph tsin. With rto = tsin/substeps / ht1 capped at 1, every substep
+        !! could add up to the whole ht1 whenever tsin exceeded ht1, so the day's inflow was multiplied when
+        !! substeps > 1 (daily VSC never used substeps; Muskingum did).
+        if (sum_inflo > 1.e-6) then
+          rto_in = ob(icmd)%tsin(irtstep) / sum_inflo / sd_ch(jrch)%msk%substeps
+        else
+          rto_in = 1. / sd_ch(jrch)%msk%nsteps
+        end if
+        inflo = rto_in * ht1%flo
         inflo_rate = inflo / dts 
 
         !! interpolate rating curve using inflow rates
@@ -135,10 +145,7 @@
         
         !! add inflow to total storage
         if (ht1%flo > 1.e-6) then
-          rto = inflo / ht1%flo
-          rto = Max(0., rto)
-          rto = Min(1., rto)
-          tot_stor(jrch) = tot_stor(jrch) + rto * ht1
+          tot_stor(jrch) = tot_stor(jrch) + rto_in * ht1
         end if
         
         !! if no water in channel - skip routing and set rating curves to zero
@@ -277,8 +284,9 @@
         evap = bsn_prm%evrch * wst(iwst)%weat%pet * topw / 1000.
         if (evap < 0.) evap = 0.
         if (ht2%flo > evap) then
-          if (outflo > 1.e-6) then
-            rto = evap / outflo
+          !! ratio to the day's outflow (outflo is only the last substep's volume)
+          if (ht2%flo > 1.e-6) then
+            rto = evap / ht2%flo
             rto = Min (1., rto)
           else
             rto = 0.

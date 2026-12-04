@@ -156,9 +156,12 @@
       if (detmax > 1.e-9 .and. det > detmax) then
         sd_ch(i)%msk%substeps = Int(det / detmax) + 1
       end if
-      if (bsn_cc%rte == 0 .and. time%step <= 1) then
-        sd_ch(i)%msk%substeps = 1
-      end if
+      !! the variable storage method also needs the substeps: with one daily step and a travel time
+      !! of the order of a day, scoef = 2dt/(TTin + TTout + dt) uses the travel time of the previous
+      !! day's outflow, so a high outflow gives a short travel time and a larger scoef the next day,
+      !! which drains the reach and gives a low outflow, etc. (day-to-day oscillation of the routed
+      !! flow, lag-1 autocorrelation of daily changes down to -0.8). Substeps are capped at hourly.
+      sd_ch(i)%msk%substeps = Min(sd_ch(i)%msk%substeps, 24)
       sd_ch(i)%msk%nsteps = time%step * sd_ch(i)%msk%substeps
               
         !! compute coefficients
