@@ -21,6 +21,7 @@
       real :: tile_elev                  !m      |elevation of tile drain
       real :: head_diff                  !m      |head difference between groundwater head and tile drain
       real :: Q                          !m3/day |tile drainage outflow rate, calculated by Darcy's Law
+      real :: cond                       !m2/day |drain conductance of the cell
       real :: solmass(100)               !g      |solute mass transferred from groundwater to channel, via tile
       
       
@@ -48,7 +49,14 @@
               
               !calculate tile drainage outflow rate using Darcy's Law
               head_diff = gw_state(cell_id)%head - tile_elev
-              Q = gw_tile_drain_area * gw_tile_K * head_diff !m3/day
+              !drain conductance (m2/day), scaled by the cell's tile value (1 = one drain unit)
+              cond = gw_tile_drain_area * gw_tile_K * real(gw_state(cell_id)%tile)
+              Q = cond * head_diff !m3/day
+              !semi-implicit in the cell head (linearised backward Euler): the outflow lowers the head by
+              !Q/(Sy*A_cell) during the day, so Q = C*dh/(1 + C/(Sy*A_cell)); avoids overshoot for large C
+              if(gw_state(cell_id)%spyd * gw_state(cell_id)%area > 0.) then
+                Q = Q / (1. + cond / (gw_state(cell_id)%spyd * gw_state(cell_id)%area))
+              endif
               
               !check for available groundwater in the cell - can only remove what is there
               if(Q > gw_state(cell_id)%stor) then

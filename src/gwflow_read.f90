@@ -1029,7 +1029,8 @@
           open(out_tile_cells,file='gwflow_tile_cell_groups')
           write(out_tile_cells,*) 'Total tile flow (m3/sec)'
         endif
-        !read in tile cell flag (0=no tile; 1=tiles are present)
+        !read in tile cell flag (0=no tile; n>=1 = tiles are present; n is a conductance multiplier,
+        !e.g. drain length in the cell in units of the length that gw_tile_drain_area refers to)
         read(in_gw,*) header
         if(grid_type == "structured") then
           do i=1,grid_nrow
@@ -1051,7 +1052,7 @@
         !determine the number of tile cells that are linked to each channel
         allocate(gw_tile_info(sp_ob%chandeg))
         do i=1,ncell
-          if(gw_state(i)%stat.eq.1 .and. gw_state(i)%tile.eq.1) then
+          if(gw_state(i)%stat.eq.1 .and. gw_state(i)%tile.ge.1) then
             channel = cell_channel(i) !channel connected to cell
             gw_tile_info(channel)%ncon = gw_tile_info(channel)%ncon + 1
           endif
@@ -1063,7 +1064,7 @@
         enddo
         !populate the array holding the cell numbers for each channel
         do i=1,ncell
-          if(gw_state(i)%stat == 1 .and. gw_state(i)%tile == 1) then
+          if(gw_state(i)%stat == 1 .and. gw_state(i)%tile >= 1) then
             channel = cell_channel(i) !channel connected to cell
             gw_tile_info(channel)%ncon = gw_tile_info(channel)%ncon + 1
             gw_tile_info(channel)%cells(gw_tile_info(channel)%ncon) = i
