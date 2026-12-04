@@ -95,7 +95,13 @@
               enddo !next soil layer
 
               !groundwater volume above the bottom of the soil profile (m3)
-              hru_Q = (hru_soilz - vadose_z) * poly_area * gw_state(cell_id)%spyd
+              !groundwater above the bottom of the soil profile is moved into the soil as a linear
+              !reservoir with a time constant of one day, integrated with backward Euler: half of the
+              !excess per daily step. Moving the whole excess in one step lowered the head to the soil
+              !bottom; the water percolated back as recharge the next day, raised the head again, and
+              !so on: a two-day flip-flop of recharge, gw-->soil transfer and lateral flow (lag-1
+              !autocorrelation of daily changes about -0.6) that propagated to the streams.
+              hru_Q = 0.5 * (hru_soilz - vadose_z) * poly_area * gw_state(cell_id)%spyd
               !the soil can only take up what fits in its unfilled pore space below the water table:
               !previously the whole volume was moved every day, the excess was pushed up by
               !swr_satexcess and left the HRU as surface runoff (artificial saturation excess)
