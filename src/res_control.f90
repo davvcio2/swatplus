@@ -63,7 +63,7 @@
           end if
           weir_hgt = res_ob(jres)%weir_hgt
           call conditions (jres, irel)
-          call res_hydro (jres, irel, pvol_m3, evol_m3)
+          call res_hydro (jres, irel, pvol_m3, evol_m3, res_ob(jres)%pvol, res_ob(jres)%weir_hgt)
           
           !! new lag to smooth condition jumps (volume or month conditions)
           alpha_up = Exp(-res_ob(jres)%lag_up)

@@ -134,7 +134,7 @@
       type reservoir_weir_outflow
         character(len=25) :: name
         real :: c = 1.84              !none          |weir discharge linear coefficient 
-        real :: k = 2.6               !none          |weir discharge exponential coefficient
+        real :: k = 1.5               !none          |weir discharge exponent (rectangular weir 1.5; c = 1.84 is the SI sharp-crested value)
         real :: w = 2.5               !m             |width
         real :: h = 0.0               !m             |height of weir above bottoom of impoundment
       end type reservoir_weir_outflow

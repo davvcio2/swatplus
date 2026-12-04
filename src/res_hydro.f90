@@ -1,4 +1,4 @@
-      subroutine res_hydro (jres, id, pvol_m3, evol_m3)
+      subroutine res_hydro (jres, id, pvol_m3, evol_m3, vol_sill, weir_hgt)
 
       use reservoir_data_module
       use reservoir_module
@@ -15,6 +15,13 @@
       
       real,  intent (in) :: pvol_m3
       real,  intent (in) :: evol_m3
+      real,  intent (in) :: vol_sill   !m3   |storage at the weir crest (reservoir: pvol; wetland: pvol = area*weir height)
+      real,  intent (in) :: weir_hgt   !m    |height of the weir crest above the bottom
+      real :: vol_w                    !m3   |storage during the hourly weir substeps
+      real :: qout                     !m3   |weir discharge during one hour
+      real :: qweir_day                     !m3   |weir discharge during the day
+      real :: area_w                   !m2   |water surface area used for the head over the crest
+      integer :: ihr                   !     |hour counter
       integer,  intent (in) :: jres             !none      |hru number
       integer :: iweir             !none      |weir ID 
       integer :: nstep            !none      |counter
@@ -156,12 +163,28 @@
               ht2%flo = max(0.,ht2%flo)
                  
             case ("weir")
-              !! release based on weir equation
-              res_h = vol / (wbody_wb%area_ha * 10000.)     !m
-              hgt_above = max(0., res_h - wet_ob(jres)%weir_hgt)    !m
+              !! release over a weir: Q = c * w * H**k (m3/s), H = head over the crest (m).
+              !! Previous code: crest height taken from wet_ob(jres) also for reservoirs (jres is then
+              !! a reservoir number), H = V/A - crest (with the reservoir area-volume relation A ~ V**0.9
+              !! this understates the head about tenfold), the rate in m3/s was added to a daily volume
+              !! (no * 86400) and "ht2%flo = ht2%flo + max(0.,ht2%flo)" doubled every release.
+              !! Now: H = (V - V_crest) / A, integrated in hourly substeps, never below the crest.
               iweir = d_tbl%act_typ(iac)
-              ht2%flo = ht2%flo + res_weir(iweir)%c * res_weir(iweir)%w * hgt_above ** res_weir(iweir)%k / nstep   !m3/s
-              ht2%flo = ht2%flo + max(0.,ht2%flo)
+              area_w = wsa1
+              if (area_w < 1.e-6 .and. weir_hgt > 1.e-6) area_w = vol_sill / weir_hgt
+              if (iweir > 0 .and. area_w > 1.e-6) then
+                vol_w = vol
+                qweir_day = 0.
+                do ihr = 1, 24 / nstep
+                  hgt_above = max(0., vol_w - vol_sill) / area_w
+                  if (hgt_above <= 0.) exit
+                  qout = 3600. * res_weir(iweir)%c * res_weir(iweir)%w * hgt_above ** res_weir(iweir)%k
+                  qout = min(qout, vol_w - vol_sill)
+                  vol_w = vol_w - qout
+                  qweir_day = qweir_day + qout
+                end do
+                ht2%flo = ht2%flo + qweir_day
+              end if
               
             case ("meas")
               !! measured outflow or release

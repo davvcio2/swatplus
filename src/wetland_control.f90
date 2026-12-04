@@ -170,7 +170,7 @@
 
         !! weir discharge (ht2) by decision tables
         call conditions (j, irel)
-        call res_hydro (j, irel, pvol_m3, evol_m3)
+        call res_hydro (j, irel, pvol_m3, evol_m3, wet_ob(j)%pvol, wet_ob(j)%weir_hgt)
         
         if (hru(j)%area_ha > 1.e-6) then
           !dep = wbody%flo / wet_ob(j)%area_ha / 10000.     !m = m3 / ha / 10000m2/ha
