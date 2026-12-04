@@ -33,6 +33,12 @@
       real :: chan_volume                !m3     |water volume in channel before groundwater exchange occurs
       real :: chan_csol(100)             !g/m3   |solute concentration in channel water
       real :: solmass(100)               !g      |solute mass transferred
+      real :: cond_sum                   !m2/day |sum of streambed conductances (K*A/b) of active connected cells
+      real :: leng_sum                   !m      |channel length in active connected cells
+      real :: ddep_dvol                  !1/m2   |change of channel depth per m3 exchanged during one day
+      real :: damp                       !none   |semi-implicit factor applied to the exchange rate
+      real :: g_chan                     !none   |channel-stage feedback gain (C * dd/dV)
+      real :: g_cell                     !none   |groundwater-head feedback gain (C_cell / (Sy * A_cell))
       
       
       !current channel storage (m3)
@@ -44,6 +50,36 @@
       !every day (issue #210), which suppressed groundwater discharge and overstated leakage
       chan_depth = max(0., ch_rcurv(chan_id)%out1%dep)
       chan_width = sd_ch(chan_id)%chw !width (m) of channel
+
+      !semi-implicit coupling of the exchange to the channel stage and to the cell head.
+      !Q = C*(h - s) is computed from the stage s of the previous routing step and the head h at the start
+      !of the day, so an explicit exchange overshoots: a large discharge lowers the head and raises the
+      !stage, which gives a small discharge the next day, etc. This produced a day-to-day oscillation of
+      !the exchange and of the routed flow (lag-1 autocorrelation of daily changes about -0.8).
+      !Linearised backward Euler in both states: Q = Q_explicit / (1 + C*dd/dV + C/(Sy*A_cell)), where
+      !C = K*W*L/b is the streambed conductance (m2/day), dd/dV is the channel depth change per m3
+      !exchanged during the day (at most 1/(W*L_reach); 0.6*d/(q*86400) for a flowing reach with a
+      !Manning-type rating d ~ q**0.6) and Sy*A_cell is the storage of the cell per m of head.
+      cond_sum = 0.
+      leng_sum = 0.
+      do k=1,gw_chan_info(chan_id)%ncon
+        cell_id = gw_chan_info(chan_id)%cells(k)
+        if(gw_state(cell_id)%stat == 1) then
+          if(gw_chan_info(chan_id)%thck(k) > 0.) then
+            cond_sum = cond_sum + gw_chan_info(chan_id)%hydc(k) * chan_width * &
+                       gw_chan_info(chan_id)%leng(k) / gw_chan_info(chan_id)%thck(k)
+          endif
+          leng_sum = leng_sum + gw_chan_info(chan_id)%leng(k)
+        endif
+      enddo
+      g_chan = 0.
+      if(cond_sum > 0. .and. chan_width * leng_sum > 0.) then
+        ddep_dvol = 1. / (chan_width * leng_sum)
+        if(ch_rcurv(chan_id)%out1%flo_rate > 1.e-6 .and. chan_depth > 0.) then
+          ddep_dvol = min(ddep_dvol, 0.6 * chan_depth / (ch_rcurv(chan_id)%out1%flo_rate * 86400.))
+        endif
+        g_chan = cond_sum * ddep_dvol
+      endif
       
       !loop through the cells connected to the channel
       do k=1,gw_chan_info(chan_id)%ncon
@@ -78,6 +114,12 @@
             head_diff = chan_stage - gw_head 
             Q = bed_K * (head_diff / bed_thick) * flow_area !stream leakage (positive Q: entering aquifer)
           endif
+          g_cell = 0.
+          if(bed_thick > 0. .and. gw_state(cell_id)%spyd * gw_state(cell_id)%area > 0.) then
+            g_cell = bed_K * flow_area / bed_thick / (gw_state(cell_id)%spyd * gw_state(cell_id)%area)
+          endif
+          damp = 1. / (1. + g_chan + g_cell)
+          Q = Q * damp
           
           !store values in gwflow source/sink arrays
           if(Q < 0) then !aquifer --> channel
