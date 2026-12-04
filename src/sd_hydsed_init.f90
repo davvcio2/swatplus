@@ -81,7 +81,8 @@
         sd_ch(i)%bankfull_flo = sd_chd(idb)%bankfull_flo
         if (sd_ch(i)%bankfull_flo <= 1.e-6) sd_ch(i)%bankfull_flo = 0.
         sd_ch(i)%fps = sd_chd(idb)%fps
-        if (sd_ch(i)%fps > sd_ch(i)%chs) sd_ch(i)%fps = sd_ch(i)%chs
+        !! fps is the lateral flood-plain slope (sd_rating_curve: top width = chw + 2*dep/fps); it is not
+        !! related to the longitudinal channel slope, so it is no longer capped by chs
         if (sd_ch(i)%fps <= 1.e-6) sd_ch(i)%fps = .00001       !!! nbs 1/24/22
         sd_ch(i)%fpn = sd_chd(idb)%fpn
         sd_ch(i)%hc_kh = gully(0)%hc_kh
