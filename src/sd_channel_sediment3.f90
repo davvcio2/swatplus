@@ -77,7 +77,7 @@
       
       !! compute flood plain deposition
       !sd_ch(ich)%bankfull_flo = 3.0
-      bf_flow = sd_ch(ich)%bankfull_flo * ch_rcurv(ich)%elev(2)%flo_rate
+      bf_flow = sd_ch(ich)%bankfull_flo * ch_rcurv(ich)%elev(ch_rcurv(ich)%ibf)%flo_rate
       florate_ob = (ht1%flo / 86400.) - bf_flow
       if (florate_ob > 0.) then
         trap_eff = 0.05 * log(sd_ch(ich)%fp_inun_days) + 0.1

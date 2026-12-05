@@ -28,7 +28,7 @@
               exit
             end if
           end if
-          if (ielev == 4) then
+          if (ielev == ch_rcurv(icha)%npts) then
             rto = 1. + (flo_rate - ch_rcurv(icha)%elev(ielev)%flo_rate) / ch_rcurv(icha)%elev(ielev)%flo_rate
             rcurv = ch_rcurv(icha)%elev(ielev) * rto
             !! keep max travel time at max bankfull

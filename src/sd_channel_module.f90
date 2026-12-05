@@ -228,14 +228,15 @@
       type (channel_rating_curve_parameters) :: rcz     !zero rating curve
       
       type channel_rating_curve
-        integer :: npts = 4         !none       |number of points on the rating curve
+        integer :: npts = 15        !none       |number of points on the rating curve
+        integer :: ibf = 10         !none       |index of the bankfull point
         real :: wid_btm = 0.        !m          |bottom width of main channel
-        !! elev - 1=.1 bf dep; 2=bf dep; 3=1.2*bf dep; 4=2*bf dep
+        !! elev - 1..10 = 0.1..1.0 bf dep (in bank); 11..15 = 1.1, 1.2, 1.5, 2.0, 3.0 bf dep (flood plain)
         type (channel_rating_curve_parameters) :: in1                   !rating curve - inflow previous time step
         type (channel_rating_curve_parameters) :: in2                   !rating curve - inflow current time step
         type (channel_rating_curve_parameters) :: out1                  !rating curve - outflow previous time step
         type (channel_rating_curve_parameters) :: out2                  !rating curve - outflow current time step
-        type (channel_rating_curve_parameters), dimension(4) :: elev    !rating curve at each depth
+        type (channel_rating_curve_parameters), dimension(15) :: elev   !rating curve at each depth
       end type channel_rating_curve
       type (channel_rating_curve), dimension(:), allocatable :: ch_rcurv
            

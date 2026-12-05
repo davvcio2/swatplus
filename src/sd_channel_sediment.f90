@@ -163,7 +163,7 @@
         sd_ch(ich)%chs = max (0.000001, sd_ch(ich)%chs)
       
       !! compute flood plain deposition
-      bf_flow = sd_ch(ich)%bankfull_flo * ch_rcurv(ich)%elev(2)%flo_rate
+      bf_flow = sd_ch(ich)%bankfull_flo * ch_rcurv(ich)%elev(ch_rcurv(ich)%ibf)%flo_rate
       if (peakrate > bf_flow) then
         dep = sd_ch(ich)%chseq * ht1%sed           !((peakrate - bf_flow) / peakrate) * ht1%sed
       end if

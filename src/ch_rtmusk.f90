@@ -197,9 +197,9 @@
           ch_rcurv(jrch)%out1 = ch_rcurv(jrch)%out2
           
           !! partition channel and flood plain based on bankfull volume
-          if (tot_stor(jrch)%flo > ch_rcurv(jrch)%elev(2)%vol_ch) then
+          if (tot_stor(jrch)%flo > ch_rcurv(jrch)%elev(ch_rcurv(jrch)%ibf)%vol_ch) then
             !! fill channel to bank full if below
-            rto = (tot_stor(jrch)%flo - ch_rcurv(jrch)%elev(2)%vol_ch) / tot_stor(jrch)%flo
+            rto = (tot_stor(jrch)%flo - ch_rcurv(jrch)%elev(ch_rcurv(jrch)%ibf)%vol_ch) / tot_stor(jrch)%flo
             fp_stor(jrch) = rto * tot_stor(jrch)
             ch_stor(jrch) = (1. - rto) * tot_stor(jrch)
           else

@@ -89,7 +89,7 @@
         vol = Max(vol, 1.e-14)
 
         !! find where flow fits in rating curve (0.1,1.0,1.5 * bankfull flow rate)
-        do ielev = 1, 4
+        do ielev = 1, ch_rcurv(jrch)%npts
           if (inflo_rate < ch_rcurv(jrch)%elev(ielev)%flo_rate) then
             if (ielev == 1) then
               rto = inflo_rate / ch_rcurv(jrch)%elev(ielev)%flo_rate
@@ -104,7 +104,7 @@
               exit
             end if
           end if
-          if (ielev == 4) then
+          if (ielev == ch_rcurv(jrch)%npts) then
             rto = 1. + (inflo_rate - ch_rcurv(jrch)%elev(ielev)%flo_rate) / ch_rcurv(jrch)%elev(ielev)%flo_rate
             rcurv = ch_rcurv(jrch)%elev(ielev) * rto
             !! keep max travel time at 1.5 bankfull

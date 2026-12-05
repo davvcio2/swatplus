@@ -134,7 +134,7 @@
         !! set Muskingum parameters
         !! wave celerity is 5/3 of velocity, so its storage time is 3/5 of travel time
         sd_ch(i)%stor_dis_01bf = 0.6 * ch_rcurv(i)%elev(1)%ttime
-        sd_ch(i)%stor_dis_bf = 0.6 * ch_rcurv(i)%elev(2)%ttime
+        sd_ch(i)%stor_dis_bf = 0.6 * ch_rcurv(i)%elev(ch_rcurv(i)%ibf)%ttime
         
       !! Compute storage time constant for reach (msk1 + msk2 = 1.)
       msk_sum = bsn_prm%msk_co1 + bsn_prm%msk_co2
