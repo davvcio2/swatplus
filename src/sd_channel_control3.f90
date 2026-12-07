@@ -237,13 +237,8 @@
         chcs_d(ich)%cs(ics)%seep = seep_mass !kg (channel constituent output)
       enddo
       
-      !! subtract evaporation
-      if (ht2%flo < ch_wat_d(ich)%evap) then
-        ch_wat_d(ich)%evap = ht2%flo
-        ht2%flo = 0.
-      else
-        ht2%flo = ht2%flo - ch_wat_d(ich)%evap
-      end if
+      !! channel evaporation is subtracted in ch_rtmusk (water surface of the routed flow); subtracting
+      !! ch_wat_d%evap (bankfull surface) here as well removed the evaporation a second time
 
       !! total outgoing to output to SWIFT
       ob(icmd)%hout_tot = ob(icmd)%hout_tot + ht2

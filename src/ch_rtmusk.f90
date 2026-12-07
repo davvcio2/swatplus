@@ -294,10 +294,13 @@
           ht2 = (1. - rto) * ht2
           ob(icmd)%hyd_flo(1,:) = (1. - rto) * ob(icmd)%hyd_flo(1,:)
         else
+          evap = ht2%flo
           ht2 = hz
           ob(icmd)%hyd_flo(1,:) = 0.
         end if
       end if
+      !! output: evaporation actually removed from the channel (m3)
+      ch_wat_d(ich)%evap = evap
 
       !! check water balance at end of day
       sum_outflo = ht2%flo
