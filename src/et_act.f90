@@ -144,7 +144,7 @@
         
           if (pcom(j)%lai_sum <= 4.0) then 
             ihyd = wet_dat(ires)%hyd
-            es_max = wet_hyd(ihyd)%evrsv * (1.-pcom(j)%lai_sum / 4.) * pet !adapted from Sakaguchi et al. 2014
+            es_max = wet_hyd(j)%evrsv * (1.-pcom(j)%lai_sum / 4.) * pet !adapted from Sakaguchi et al. 2014
           else
             es_max = 0.
           endif

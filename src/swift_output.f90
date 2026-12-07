@@ -120,8 +120,8 @@
           !! wetland hru
           ires= hru(ihru)%dbs%surf_stor
           ihyd = wet_dat(ires)%hyd
-          write (107, *) ihru, wet_hyd(ihyd)%psa, wet_hyd(ihyd)%pdep, wet_hyd(ihyd)%esa,    &
-                                                                        wet_hyd(ihyd)%edep
+          write (107, *) ihru, wet_hyd(ihru)%psa, wet_hyd(ihru)%pdep, wet_hyd(ihru)%esa,    &
+                                                                        wet_hyd(ihru)%edep
         end if
       end do
       close (107)
