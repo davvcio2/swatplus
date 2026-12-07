@@ -47,16 +47,19 @@
           else  
             res_ob(ires)%br2 = (Log10(res_ob(ires)%esa) - Log10(res_ob(ires)%psa)) / 0.001
           end if
+          !! area (ha) = br1 * volume (m3) ** br2, so br1 = area / volume ** br2. Before, br1 was
+          !! (area / volume) ** br2, which gives area**br2 instead of area at the reference volume
+          !! (e.g. 108 ha -> 68 ha at the principal volume with br2 = 0.9)
           if (res_ob(ires)%br2 > 0.9) then
             res_ob(ires)%br2 = 0.9
-            res_ob(ires)%br1 = (res_ob(ires)%psa / res_ob(ires)%pvol) ** 0.9
+            res_ob(ires)%br1 = res_ob(ires)%psa / res_ob(ires)%pvol ** 0.9
           else
-            res_ob(ires)%br1 = (res_ob(ires)%esa / res_ob(ires)%evol) ** res_ob(ires)%br2
+            res_ob(ires)%br1 = res_ob(ires)%esa / res_ob(ires)%evol ** res_ob(ires)%br2
           end if  
         else
           res_ob(ires)%br2 = 0.9
           if (res_ob(ires)%pvol > 1.e-6) then
-            res_ob(ires)%br1 = (res_ob(ires)%psa / res_ob(ires)%pvol) ** 0.9
+            res_ob(ires)%br1 = res_ob(ires)%psa / res_ob(ires)%pvol ** 0.9
           else
             res_ob(ires)%br1 = .1
           end if
