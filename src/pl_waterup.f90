@@ -122,7 +122,8 @@
             sum = epmax(ipl) * (1. - Exp(-uptake%water_dis * gx / pcom(j)%plg(ipl)%root_dep)) / uptake%water_norm
           end if
 
-          pcom(j)%plcur(ipl)%epco = 0.9
+          !! epco of the plant is set from the hru (hydrology.hyd epco, calibration.cal 'epco') in
+          !! plant_init and cal_parm_select; it was overwritten here with 0.9, so 'epco' had no effect
           !! let second layer compensate - 10 mm layer causes problems wehn root depth is shallow
           if (k == 2) then
             wuse = sum      !epco is always 1.0 for second layer
