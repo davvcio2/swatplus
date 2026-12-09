@@ -37,7 +37,7 @@
       use basin_module
       use organic_mineral_mass_module
       use hru_module, only : hru, canstor, ihru, canev, ep_max,  &
-         es_day, pet_day, snoev
+         es_day, pet_day, snoev, canev_max
       use soil_module
       use plant_module
       use climate_module
@@ -78,6 +78,12 @@
       real :: wetvol_mm          !mm            |wetland water volume - average depth over hru
       integer :: ly              !none          |counter     
       integer:: ires,ihyd !Jaehak 2022
+      logical, save :: wetcan_init = .false.  !         |canopy_wet.txt read
+      integer, save :: wetcan_on = 0          !         |1 = wet-canopy evaporation outside the PET budget
+      real, save :: wetcan_ht = 2.0           !m        |minimum canopy height (cht_mx) of HRUs it applies to
+      real :: fwet                            !none     |fraction of the day the canopy is wet
+      logical :: i_exist
+      integer :: iu
 
       j = ihru
       pet = pet_day
@@ -93,7 +99,40 @@
 !! method is used to calculate surface runoff. The curve number methods
 !! take canopy effects into account in the equations. For either of the
 !! CN methods, canstor will always equal zero.
+      !! optional wet-canopy evaporation (file canopy_wet.txt: title line, on/off flag, minimum canopy height m).
+      !! Default SWAT+ takes canopy evaporation out of the daily PET budget, so for tall canopies interception
+      !! only replaces transpiration. Measured interception losses of forests exceed that (wet-canopy evaporation
+      !! driven by aerodynamic exchange and advected heat: Stewart 1977; Gash 1979; van Dijk et al. 2015, WRR 51;
+      !! SWAT underestimates forest interception loss > 70 %: Haas, Kalin & Yen 2024, Ecol. Model. 489, 110620).
+      !! When on, intercepted water evaporates at the wet-canopy rate canev_max (Penman-Monteith with zero surface
+      !! resistance, et_pot), and transpiration / soil evaporation get the dry fraction of the day, 1 - canev/canev_max.
+      if (.not. wetcan_init) then
+        wetcan_init = .true.
+        inquire (file="canopy_wet.txt", exist=i_exist)
+        if (i_exist) then
+          open (newunit=iu, file="canopy_wet.txt")
+          read (iu,*)
+          read (iu,*) wetcan_on
+          read (iu,*) wetcan_ht
+          close (iu)
+          if (wetcan_on == 1) write (*,'(a,f6.2,a)') "  canopy_wet.txt: wet-canopy evaporation on, cht >=", &
+            wetcan_ht, " m"
+        end if
+      end if
+
       canev = 0.
+      if (wetcan_on == 1 .and. pcom(j)%cht_mx >= wetcan_ht .and. canev_max > 1.e-6 .and. canstor(j) > 0.) then
+        canev = Min(canstor(j), canev_max)
+        canstor(j) = canstor(j) - canev
+        fwet = canev / canev_max
+        pet = pet * (1. - fwet)
+        ep_max = ep_max * (1. - fwet)
+        if (pet <= 1.e-6) then
+          pet = 0.
+          ep_max = 0.
+          es_max = 0.
+        end if
+      else
       pet = pet - canstor(j)
       if (pet < 0.) then
         canstor(j) = -pet
@@ -105,6 +144,7 @@
         canev = canstor(j)
         canstor(j) = 0.
       endif
+      end if
 
       if (pet > 1.0e-6) then
 

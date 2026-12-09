@@ -300,6 +300,8 @@
       real :: snoev
       real :: es_day, ls_overq, latqrunon, tilerunon
       real :: ep_max
+      real :: canev_max            !mm H2O        |wet-canopy potential evaporation of the current HRU (Penman-Monteith,
+                                   !              |zero surface resistance, canopy aerodynamic resistance); 0 if not computed
       real :: bsprev
       real :: usle_ei
       real :: snocov1, snocov2, lyrtile

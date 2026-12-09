@@ -40,7 +40,7 @@
       use basin_module
       use hydrograph_module
       use climate_module
-      use hru_module, only : hru, ihru, albday, ipl, pet_day, vpd, ep_max
+      use hru_module, only : hru, ihru, albday, ipl, pet_day, vpd, ep_max, canev_max
       use plant_module
       
       implicit none
@@ -85,6 +85,7 @@
 
       !! initialize local variables
       j = ihru
+      canev_max = 0.
 
       tk = w%tave + 273.15
 
@@ -246,6 +247,11 @@
             rc = 1. / (gsi_wav + 0.01)           !single leaf resistance (LAI-weighted conductance of the community;
                                                  !gsi_adj was only the last plant's value)
             rc = rc / (0.5 * (pcom(j)%lai_sum + 0.01) * (1.4 - 0.4 * co2y(time%yrs) / 330.))
+
+            !! wet-canopy potential evaporation: Penman-Monteith with zero surface resistance and the canopy's own
+            !! aerodynamic resistance (Rutter / Gash interception models); used by et_act when canopy_wet.txt is on
+            canev_max = (dlt * rn + gma * rho * vpd / rv) / (xl * (dlt + gma))
+            if (canev_max < 0.) canev_max = 0.
 
             !! calculate maximum plant ET
             ep_max = (dlt * rn + gma * rho * vpd / rv) / (xl * (dlt + gma * (1. + rc / rv)))
