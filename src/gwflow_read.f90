@@ -42,6 +42,7 @@
       integer :: i                    !          |
       integer :: j                    !          |
       integer :: k                    !          |
+      integer :: iu_rinit             !          |unit of gwflow.rechinit
       integer :: m                    !          |
       integer :: n                    !          |
       integer :: s                    !          |
@@ -2330,6 +2331,18 @@
         enddo
       endif
       gw_rech = 0.
+      !optional initial recharge (gwflow.rechinit: title line, then one value per HRU, mm/day). The delayed
+      !recharge is an exponential filter of the percolation; started from zero it withholds delay x recharge of
+      !water (about 1 m for a delay of 3 years), so with delays of months to years the aquifer drains during the
+      !warm-up and refills afterwards. A mean percolation per HRU (e.g. from an earlier run) starts it near equilibrium.
+      inquire(file='gwflow.rechinit',exist=i_exist)
+      if (i_exist) then
+        open(newunit=iu_rinit,file='gwflow.rechinit')
+        read(iu_rinit,*)
+        read(iu_rinit,*) (gw_rech(k),k=1,num_hru)
+        close(iu_rinit)
+        write(out_gw,*) '          initial delayed recharge read from gwflow.rechinit'
+      endif
       
       !set groundwater head to initial head, for each grid cell
       do i=1,ncell
