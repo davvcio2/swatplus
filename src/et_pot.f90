@@ -244,8 +244,11 @@
             end do
           
             !! calculate canopy resistance
-            rc = 1. / (gsi_wav + 0.01)           !single leaf resistance (LAI-weighted conductance of the community;
-                                                 !gsi_adj was only the last plant's value)
+            !! single leaf resistance = 1 / maximum stomatal conductance (theoretical documentation 2:2.2.1.3,
+            !! Jensen et al. 1990). The old 1 / (g + 0.01) added 0.01 m/s, five times a forest's g (0.002 m/s) and
+            !! twice a crop's (0.005), so the plant parameter hardly mattered and ep_max reached the PET cap.
+            !! LAI-weighted conductance of the community (gsi_adj was only the last plant's value).
+            rc = 1. / Max(gsi_wav, 1.e-4)
             rc = rc / (0.5 * (pcom(j)%lai_sum + 0.01) * (1.4 - 0.4 * co2y(time%yrs) / 330.))
 
             !! wet-canopy potential evaporation: Penman-Monteith with zero surface resistance and the canopy's own
